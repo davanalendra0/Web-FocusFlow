@@ -214,7 +214,7 @@ A standalone timer page for users who only want the timer.
 - Each card shows focus / short / long durations.
 - Selected preset uses focus fill. Unselected preset uses surface and border.
 - Center a timer block about 520 px wide.
-- Timer block uses current session color and includes session label, optional linked-task selector, remaining time, Start/Pause/Resume, Reset, and Skip.
+- Timer block uses current session color and includes session label, remaining time, Start/Pause/Resume, Reset, and Skip.
 - Show the cycle bar and a one-line cycle explanation.
 - During breaks, hide the linked-task selector and Reset button.
 - On mobile, preset cards use a 2×2 grid.
