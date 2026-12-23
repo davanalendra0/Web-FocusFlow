@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import TaskForm from "../components/tasks/TaskForm";
+// import TaskHistory from "../components/tasks/TaskHistory";
 import TaskRow from "../components/tasks/TaskRow";
 import type { Task } from "../data/schema";
 import {
@@ -28,6 +30,8 @@ const chip = (on: boolean) =>
 
 const input = "min-h-11 rounded-xl border border-border bg-surface px-3";
 
+type LocationState = { open?: string } | null;
+
 export default function TasksPage() {
   const data = useTasks();
   const [search, setSearch] = useState("");
@@ -35,6 +39,19 @@ export default function TasksPage() {
   const [sort, setSort] = useState("created");
   const [editing, setEditing] = useState<Task | "new">();
   const [message, setMessage] = useState("");
+  const [view, setView] = useState<"active" | "history">("active");
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  const openId = (location.state as LocationState)?.open;
+
+  // Opens the task that was picked on the Dashboard.
+  useEffect(() => {
+    const task = data?.tasks.find((t) => t.id === openId);
+    if (!task) return;
+    setEditing(task);
+    navigate(".", { replace: true, state: null });
+  }, [data, openId, navigate]);
 
   if (!data) return null;
 
@@ -81,112 +98,138 @@ export default function TasksPage() {
         </button>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <input
-          aria-label="Search tasks"
-          placeholder="Search tasks"
-          className={`${input} flex-1`}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select
-          aria-label="Sort by"
-          className={input}
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-        >
-          <option value="created">Created date</option>
-          <option value="due">Due date</option>
-          <option value="priority">Priority</option>
-        </select>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        {chips.map(([id, name]) => (
-          <button
-            key={id}
-            aria-pressed={filter === id}
-            className={chip(filter === id)}
-            onClick={() => setFilter(id)}
-          >
-            {name}
-          </button>
-        ))}
+      <div className="mt-4 flex gap-2">
         <button
-          className="min-h-11 px-3 underline"
-          onClick={() => {
-            const name = window.prompt("New category name");
-            if (name) void saveCategory(name);
-          }}
+          aria-pressed={view === "active"}
+          className={chip(view === "active")}
+          onClick={() => setView("active")}
         >
-          Add category
+          Active
         </button>
-        {selected && (
-          <>
-            <button
-              className="min-h-11 px-3 underline"
-              onClick={() => {
-                const name = window.prompt("Rename category", selected.name);
-                if (name) void saveCategory(name, selected.id);
-              }}
-            >
-              Rename
-            </button>
-            <button
-              className="min-h-11 px-3 underline"
-              onClick={() => {
-                if (
-                  !window.confirm(
-                    `Delete "${selected.name}"? Its tasks become Uncategorized.`
-                  )
-                ) {
-                  return;
-                }
-                setFilter("all");
-                void deleteCategory(selected.id);
-              }}
-            >
-              Delete category
-            </button>
-          </>
-        )}
+        <button
+          aria-pressed={view === "history"}
+          className={chip(view === "history")}
+          onClick={() => setView("history")}
+        >
+          History
+        </button>
       </div>
 
-      <p role="status" className="mt-3 text-muted">
-        {message}
-      </p>
+      {view === "history" ? (
+        <TaskHistory />
+      ) : (
+        <>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <input
+              aria-label="Search tasks"
+              placeholder="Search tasks"
+              className={`${input} flex-1`}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <select
+              aria-label="Sort by"
+              className={input}
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="created">Created date</option>
+              <option value="due">Due date</option>
+              <option value="priority">Priority</option>
+            </select>
+          </div>
 
-      <ul className="space-y-2.5">
-        {visible.map((t) => (
-          <TaskRow
-            key={t.id}
-            task={t}
-            categories={categories}
-            onSelect={() => setEditing(t)}
-            onComplete={async () => {
-              await completeTask(t.id);
-              notify("Task completed. It has been removed from your list.");
-            }}
-          />
-        ))}
-      </ul>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {chips.map(([id, name]) => (
+              <button
+                key={id}
+                aria-pressed={filter === id}
+                className={chip(filter === id)}
+                onClick={() => setFilter(id)}
+              >
+                {name}
+              </button>
+            ))}
+            <button
+              className="min-h-11 px-3 underline"
+              onClick={() => {
+                const name = window.prompt("New category name");
+                if (name) void saveCategory(name);
+              }}
+            >
+              Add category
+            </button>
+            {selected && (
+              <>
+                <button
+                  className="min-h-11 px-3 underline"
+                  onClick={() => {
+                    const name = window.prompt(
+                      "Rename category",
+                      selected.name
+                    );
+                    if (name) void saveCategory(name, selected.id);
+                  }}
+                >
+                  Rename
+                </button>
+                <button
+                  className="min-h-11 px-3 underline"
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        `Delete "${selected.name}"? Its tasks become Uncategorized.`
+                      )
+                    ) {
+                      return;
+                    }
+                    setFilter("all");
+                    void deleteCategory(selected.id);
+                  }}
+                >
+                  Delete category
+                </button>
+              </>
+            )}
+          </div>
 
-      {!tasks.length && (
-        <p className="text-muted">No tasks yet. Add your first task.</p>
-      )}
-      {!!tasks.length && !visible.length && (
-        <p className="text-muted">
-          No tasks match your search.{" "}
-          <button
-            className="min-h-11 underline"
-            onClick={() => {
-              setSearch("");
-              setFilter("all");
-            }}
-          >
-            Clear filters
-          </button>
-        </p>
+          <p role="status" className="mt-3 text-muted">
+            {message}
+          </p>
+
+          <ul className="space-y-2.5">
+            {visible.map((t) => (
+              <TaskRow
+                key={t.id}
+                task={t}
+                categories={categories}
+                onSelect={() => setEditing(t)}
+                onComplete={async () => {
+                  await completeTask(t.id);
+                  notify("Task completed. It was moved to History.");
+                }}
+              />
+            ))}
+          </ul>
+
+          {!tasks.length && (
+            <p className="text-muted">No tasks yet. Add your first task.</p>
+          )}
+          {!!tasks.length && !visible.length && (
+            <p className="text-muted">
+              No tasks match your search.{" "}
+              <button
+                className="min-h-11 underline"
+                onClick={() => {
+                  setSearch("");
+                  setFilter("all");
+                }}
+              >
+                Clear filters
+              </button>
+            </p>
+          )}
+        </>
       )}
 
       {editing && (
