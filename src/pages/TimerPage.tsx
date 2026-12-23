@@ -1,3 +1,4 @@
+import { confirmDialog } from "../components/feedback/dialogs";
 import TimerBlock from "../components/timer/TimerBlock";
 import { PRESET_NAMES } from "../data/presets";
 import * as timerActions from "../features/timer/timer.service";
@@ -12,13 +13,15 @@ export default function TimerPage() {
 
   const { t, s, remaining } = timer;
 
-  const choose = (id: string) => {
+  const choose = async (id: string) => {
     if (id === t.presetId) return;
-    if (
-      t.status !== "Idle" &&
-      !window.confirm("Changing preset restarts the timer. Continue?")
-    ) {
-      return;
+    if (t.status !== "Idle") {
+      const confirmed = await confirmDialog(
+        "Change preset?",
+        "Changing the preset restarts the timer.",
+        "Change preset"
+      );
+      if (!confirmed) return;
     }
     void timerActions.selectPreset(id);
   };
@@ -38,7 +41,7 @@ export default function TimerPage() {
             <button
               key={id}
               aria-pressed={selected}
-              onClick={() => choose(id)}
+              onClick={() => void choose(id)}
               className={`min-h-11 rounded-xl border p-3 text-left ${
                 selected
                   ? "border-focus bg-focus text-bg"

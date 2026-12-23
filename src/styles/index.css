@@ -30,3 +30,8 @@ body {
     filter: brightness(1.35);
   }
 }
+
+/* Control outlines need 3:1 contrast against the page */
+input.border, select.border, textarea.border, button.border:not([class*="border-focus"]) {
+  border-color: #6F7A90;
+}

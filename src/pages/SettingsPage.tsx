@@ -1,3 +1,4 @@
+import { confirmDialog } from "../components/feedback/dialogs";
 import Backups from "../components/settings/Backups";
 import { PRESET_NAMES } from "../data/presets";
 import type { SessionConfigSnapshot } from "../data/schema";
@@ -28,13 +29,15 @@ export default function SettingsPage() {
   const { t, s } = timer;
   const durations = s.presetDurations[t.presetId];
 
-  const choose = (id: string) => {
+  const choose = async (id: string) => {
     if (id === t.presetId) return;
-    if (
-      t.status !== "Idle" &&
-      !window.confirm("Changing preset restarts the timer. Continue?")
-    ) {
-      return;
+    if (t.status !== "Idle") {
+      const confirmed = await confirmDialog(
+        "Change preset?",
+        "Changing the preset restarts the timer.",
+        "Change preset"
+      );
+      if (!confirmed) return;
     }
     void selectPreset(id);
   };
@@ -53,7 +56,7 @@ export default function SettingsPage() {
               <button
                 key={id}
                 aria-pressed={id === t.presetId}
-                onClick={() => choose(id)}
+                onClick={() => void choose(id)}
                 className={`min-h-11 rounded-full border px-4 ${
                   id === t.presetId
                     ? "border-focus bg-focus text-bg"

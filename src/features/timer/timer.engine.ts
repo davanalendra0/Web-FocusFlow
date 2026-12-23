@@ -5,46 +5,71 @@ import type {
   TimerState,
 } from "../../data/schema";
 
-export const totalSteps = (c: SessionConfigSnapshot) =>
-  c.sessionsBeforeLongBreak * 2;
+const MS_PER_SECOND = 1_000;
+const MS_PER_MINUTE = 60_000;
+const SECONDS_PER_MINUTE = 60;
 
-export const typeAt = (step: number, c: SessionConfigSnapshot): SessionType =>
-  step % 2 === 0
-    ? "Focus"
-    : step === totalSteps(c) - 1
-      ? "Long Break"
-      : "Short Break";
+export const totalSteps = (config: SessionConfigSnapshot): number =>
+  config.sessionsBeforeLongBreak * 2;
 
-export const minutesFor = (type: SessionType, c: SessionConfigSnapshot) =>
-  type === "Focus"
-    ? c.focusDurationMinutes
-    : type === "Short Break"
-      ? c.shortBreakMinutes
-      : c.longBreakMinutes;
+export const typeAt = (
+  step: number,
+  config: SessionConfigSnapshot
+): SessionType => {
+  if (step % 2 === 0) return "Focus";
+  return step === totalSteps(config) - 1 ? "Long Break" : "Short Break";
+};
+
+export const minutesFor = (
+  type: SessionType,
+  config: SessionConfigSnapshot
+): number => {
+  switch (type) {
+    case "Focus":
+      return config.focusDurationMinutes;
+    case "Short Break":
+      return config.shortBreakMinutes;
+    case "Long Break":
+      return config.longBreakMinutes;
+  }
+};
 
 /** A running or paused session keeps the settings it started with. */
-export const configOf = (t: TimerState, s: AppSettings) =>
-  t.configSnapshot ?? s.presetDurations[t.presetId];
+export const configOf = (
+  timer: TimerState,
+  settings: AppSettings
+): SessionConfigSnapshot =>
+  timer.configSnapshot ?? settings.presetDurations[timer.presetId];
 
-export const remainingOf = (t: TimerState, s: AppSettings, now: number) => {
-  if (t.status === "Running") return Math.max(0, (t.expectedEndAt ?? now) - now);
-  if (t.status === "Paused") return t.remainingMs;
-  return minutesFor(t.sessionType, configOf(t, s)) * 60_000;
+export const remainingOf = (
+  timer: TimerState,
+  settings: AppSettings,
+  now: number
+): number => {
+  if (timer.status === "Running") {
+    const deadline = timer.expectedEndAt ?? now;
+    return Math.max(0, deadline - now);
+  }
+  if (timer.status === "Paused") {
+    return timer.remainingMs;
+  }
+  return minutesFor(timer.sessionType, configOf(timer, settings)) * MS_PER_MINUTE;
 };
 
 export const idle = (
-  t: TimerState,
+  timer: TimerState,
   step: number,
   config: SessionConfigSnapshot
 ): TimerState => {
   const sessionType = typeAt(step, config);
+
   return {
-    ...t,
+    ...timer,
     status: "Idle",
     sessionType,
     cycleIndex: step,
     configSnapshot: null,
-    remainingMs: minutesFor(sessionType, config) * 60_000,
+    remainingMs: minutesFor(sessionType, config) * MS_PER_MINUTE,
     startedAt: null,
     sessionStartedAt: null,
     expectedEndAt: null,
@@ -52,20 +77,29 @@ export const idle = (
   };
 };
 
-export const run = (t: TimerState, s: AppSettings, now: number): TimerState => {
-  const remainingMs = remainingOf(t, s, now);
+export const run = (
+  timer: TimerState,
+  settings: AppSettings,
+  now: number
+): TimerState => {
+  const remainingMs = remainingOf(timer, settings, now);
+
   return {
-    ...t,
+    ...timer,
     status: "Running",
-    configSnapshot: configOf(t, s),
+    configSnapshot: configOf(timer, settings),
     remainingMs,
     startedAt: now,
-    sessionStartedAt: t.sessionStartedAt ?? now,
+    sessionStartedAt: timer.sessionStartedAt ?? now,
     expectedEndAt: now + remainingMs,
   };
 };
 
-export const formatTime = (ms: number) => {
-  const seconds = Math.ceil(ms / 1000);
-  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+export const formatTime = (ms: number): string => {
+  const clampedMs = Math.max(0, ms);
+  const totalSeconds = Math.ceil(clampedMs / MS_PER_SECOND);
+  const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
+  const seconds = totalSeconds % SECONDS_PER_MINUTE;
+
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };

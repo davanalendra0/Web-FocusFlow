@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
+import DialogHost from "../components/feedback/DialogHost";
 import AppLayout from "../components/layout/AppLayout";
 import { startAutoBackup } from "../features/backup/backup.service";
 import { useTimerRunner } from "../features/timer/useTimer";
@@ -36,6 +37,7 @@ export default function App() {
 
   return (
     <>
+      <DialogHost />
       <div
         role="status"
         className="pointer-events-none fixed inset-x-0 bottom-20 z-10 flex justify-center px-5 sm:bottom-6"

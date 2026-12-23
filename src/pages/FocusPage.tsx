@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import TaskRow from "../components/tasks/TaskRow";
 import TimerBlock from "../components/timer/TimerBlock";
 import { completeTask, saveTask } from "../features/tasks/task.service";
@@ -11,16 +11,30 @@ export default function FocusPage() {
   const data = useTasks();
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
+  const noticeTimeout = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    return () => window.clearTimeout(noticeTimeout.current);
+  }, []);
 
   if (!timer || !data) return null;
 
   const { tasks, categories } = data;
   const linkedId = timer.t.linkedTaskId;
+  const linkedTaskTitle = tasks.find((t) => t.id === linkedId)?.title;
+
+  const notify = (text: string) => {
+    setMessage(text);
+    window.clearTimeout(noticeTimeout.current);
+    noticeTimeout.current = window.setTimeout(() => setMessage(""), 5000);
+  };
 
   const add = async (event: FormEvent) => {
     event.preventDefault();
+    const trimmed = title.trim();
+    if (!trimmed) return;
     await saveTask({
-      title,
+      title: trimmed,
       categoryId: null,
       priority: "Medium",
       status: "Todo",
@@ -33,10 +47,15 @@ export default function FocusPage() {
     <>
       <h1 className="font-display text-[22px] font-extrabold">Focus</h1>
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-[330px_1fr]">
-        <TimerBlock {...timer} compact>
-          <p className="truncate text-[13px]">
-            {tasks.find((t) => t.id === linkedId)?.title}
-          </p>
+        <TimerBlock
+          t={timer.t}
+          s={timer.s}
+          remaining={timer.remaining}
+          compact
+        >
+          {linkedTaskTitle && (
+            <p className="truncate text-[13px]">{linkedTaskTitle}</p>
+          )}
         </TimerBlock>
 
         <section aria-labelledby="tasks-heading" className="min-w-0">
@@ -69,8 +88,7 @@ export default function FocusPage() {
                 onSelect={() => void linkTask(t.id === linkedId ? null : t.id)}
                 onComplete={async () => {
                   await completeTask(t.id);
-                  setMessage("Task completed. It has been removed from your list.");
-                  setTimeout(() => setMessage(""), 5000);
+                  notify("Task completed. It was moved to History.");
                 }}
               />
             ))}

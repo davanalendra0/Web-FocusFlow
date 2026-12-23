@@ -1,6 +1,19 @@
 import Dexie, { type Table } from "dexie";
 import { DEFAULT_DURATIONS } from "./presets";
-import type { AppSettings, AppStats, Category, CompletedTask, FocusSession, Task, TimerState } from "./schema";
+import type {
+  AppSettings,
+  AppStats,
+  Category,
+  CompletedTask,
+  FocusSession,
+  Task,
+  TimerState,
+} from "./schema";
+
+const DEFAULT_SETTINGS_ID = "default";
+const DEFAULT_STATS_ID = "default";
+const CURRENT_TIMER_ID = "current";
+const MS_PER_MINUTE = 60_000;
 
 class FocusFlowDatabase extends Dexie {
   tasks!: Table<Task, string>;
@@ -13,6 +26,7 @@ class FocusFlowDatabase extends Dexie {
 
   constructor() {
     super("FocusFlowDB");
+
     this.version(1).stores({
       tasks: "id, status, priority, categoryId, dueDate, createdAt, updatedAt",
       categories: "id, name, createdAt",
@@ -23,13 +37,18 @@ class FocusFlowDatabase extends Dexie {
     });
 
     // Version 2 adds task history. Existing data is kept.
-    this.version(2).stores({ completedTasks: "id, completedAt" });
+    this.version(2).stores({
+      completedTasks: "id, completedAt",
+    });
 
     // Runs only once, when the database is first created.
     this.on("populate", () => {
       const now = Date.now();
+      const classicFocusMs =
+        DEFAULT_DURATIONS.classic.focusDurationMinutes * MS_PER_MINUTE;
+
       this.appSettings.add({
-        id: "default",
+        id: DEFAULT_SETTINGS_ID,
         selectedPresetId: "classic",
         presetDurations: DEFAULT_DURATIONS,
         autoStartBreaks: false,
@@ -37,14 +56,20 @@ class FocusFlowDatabase extends Dexie {
         soundEnabled: true,
         updatedAt: now,
       });
-      this.appStats.add({ id: "default", completedTaskCount: 0, updatedAt: now });
+
+      this.appStats.add({
+        id: DEFAULT_STATS_ID,
+        completedTaskCount: 0,
+        updatedAt: now,
+      });
+
       this.timerState.add({
-        id: "current",
+        id: CURRENT_TIMER_ID,
         sessionType: "Focus",
         status: "Idle",
         presetId: "classic",
         configSnapshot: null,
-        remainingMs: DEFAULT_DURATIONS.classic.focusDurationMinutes * 60_000,
+        remainingMs: classicFocusMs,
         startedAt: null,
         expectedEndAt: null,
         cycleIndex: 0,

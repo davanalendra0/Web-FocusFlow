@@ -6,6 +6,7 @@ import {
   type Snapshot,
 } from "../../features/backup/backup.service";
 import { useTabOwner } from "../../lib/tabLock";
+import { confirmDialog } from "../feedback/dialogs";
 
 const when = (ms: number) =>
   new Date(ms).toLocaleString("en-US", {
@@ -17,6 +18,7 @@ export default function Backups() {
   const [list, setList] = useState<Snapshot[]>([]);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
+  const [restoringId, setRestoringId] = useState<string>();
   const owner = useTabOwner();
 
   useEffect(() => {
@@ -28,14 +30,16 @@ export default function Backups() {
   }, []);
 
   const restore = async (snapshot: Snapshot) => {
-    if (
-      !window.confirm(
-        `Restoring replaces your current data with the backup from ${when(snapshot.createdAt)}. This cannot be undone.`
-      )
-    ) {
-      return;
-    }
+    if (restoringId) return;
 
+    const ok = await confirmDialog(
+      "Restore this backup?",
+      `This replaces your current data with the backup from ${when(snapshot.createdAt)}. This cannot be undone.`,
+      "Restore"
+    );
+    if (!ok) return;
+
+    setRestoringId(snapshot.id);
     try {
       await restoreBackup(snapshot);
       setOpen(false);
@@ -44,6 +48,8 @@ export default function Backups() {
       setMessage(
         "The backup could not be restored. Your current data is unchanged."
       );
+    } finally {
+      setRestoringId(undefined);
     }
   };
 
@@ -56,7 +62,7 @@ export default function Backups() {
           : "No backups yet."}
       </p>
       <button
-        disabled={!owner || !list.length}
+        disabled={!owner || !list.length || Boolean(restoringId)}
         onClick={() => setOpen((prev) => !prev)}
         className="mt-2 min-h-11 rounded-full border border-border px-5 disabled:opacity-50"
       >
@@ -67,10 +73,13 @@ export default function Backups() {
           {list.map((b) => (
             <li key={b.id}>
               <button
-                className="min-h-11 underline"
+                disabled={!owner || Boolean(restoringId)}
+                className="min-h-11 underline disabled:opacity-50"
                 onClick={() => void restore(b)}
               >
-                {when(b.createdAt)}
+                {restoringId === b.id
+                  ? `Restoring ${when(b.createdAt)}...`
+                  : when(b.createdAt)}
               </button>
             </li>
           ))}

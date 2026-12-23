@@ -51,10 +51,26 @@ export default function TimerBlock({
   const owner = useTabOwner();
   const config = configOf(t, s);
   const steps = totalSteps(config);
+  const nextIndex = (t.cycleIndex + 1) % steps;
+  const nextType = typeAt(nextIndex, config);
+  const nextMinutes = minutesFor(nextType, config);
+
   const isFocus = t.sessionType === "Focus";
   const round = `${Math.floor(t.cycleIndex / 2) + 1} of ${config.sessionsBeforeLongBreak}`;
   const label = isFocus ? `Focus ${round}` : `${t.sessionType}, after focus ${round}`;
-  const nextType = typeAt((t.cycleIndex + 1) % steps, config);
+  const presetLabel = (PRESET_NAMES as Partial<Record<string, string>>)[t.presetId] ?? t.presetId;
+
+  const handlePrimaryAction = () => {
+    unlockAudio();
+    void (t.status === "Running" ? timerActions.pause() : timerActions.start());
+  };
+
+  const primaryLabel =
+    t.status === "Running"
+      ? "Pause"
+      : t.status === "Paused"
+        ? "Resume"
+        : "Start";
 
   return (
     <fieldset disabled={!owner} className="min-w-0 disabled:opacity-60">
@@ -62,14 +78,14 @@ export default function TimerBlock({
         className={`timer-block mx-auto max-w-[520px] rounded-3xl p-6 text-center text-bg ${fill[t.sessionType]}`}
       >
         <p className="font-bold" aria-live="polite">
-          {compact && `${PRESET_NAMES[t.presetId]}, `}
+          {compact && `${presetLabel}, `}
           {label}
           {t.status === "Paused" && ", paused"}
         </p>
         {children}
         <p
           role="timer"
-          className={`font-display text-[92px] font-extrabold leading-tight tabular-nums ${
+          className={`font-display text-[92px] leading-tight font-extrabold tabular-nums ${
             compact ? "sm:text-[96px]" : "sm:text-[120px]"
           }`}
         >
@@ -77,22 +93,15 @@ export default function TimerBlock({
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           <button
+            type="button"
             className={`min-h-11 rounded-full bg-bg px-6 font-bold focus-visible:outline-bg ${ink[t.sessionType]}`}
-            onClick={() => {
-              unlockAudio();
-              void (t.status === "Running"
-                ? timerActions.pause()
-                : timerActions.start());
-            }}
+            onClick={handlePrimaryAction}
           >
-            {t.status === "Running"
-              ? "Pause"
-              : t.status === "Paused"
-                ? "Resume"
-                : "Start"}
+            {primaryLabel}
           </button>
           {isFocus && (
             <button
+              type="button"
               className={secondary}
               onClick={() => void timerActions.reset()}
             >
@@ -100,6 +109,7 @@ export default function TimerBlock({
             </button>
           )}
           <button
+            type="button"
             className={secondary}
             onClick={() => void timerActions.skip()}
           >
@@ -134,7 +144,7 @@ export default function TimerBlock({
         })}
       </ol>
       <p className="mt-3 text-center text-[13px] text-muted">
-        Next: {nextType.toLowerCase()}, {minutesFor(nextType, config)} min
+        Next: {nextType.toLowerCase()}, {nextMinutes} min
       </p>
     </fieldset>
   );

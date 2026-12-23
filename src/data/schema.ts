@@ -1,3 +1,5 @@
+import type { PresetId } from "./presets";
+
 export type TaskPriority = "Low" | "Medium" | "High";
 export type TaskStatus = "Todo" | "In Progress";
 export type SessionType = "Focus" | "Short Break" | "Long Break";
@@ -43,13 +45,13 @@ export interface FocusSession {
   actualDurationMs: number;
   completionStatus: SessionCompletionStatus;
   taskId: string | null;
-  presetId: string;
+  presetId: PresetId | (string & {});
   configSnapshot: SessionConfigSnapshot;
 }
 
 export interface AppSettings {
   id: "default";
-  selectedPresetId: string;
+  selectedPresetId: PresetId | (string & {});
   presetDurations: Record<string, SessionConfigSnapshot>;
   autoStartBreaks: boolean;
   autoStartFocus: boolean;
@@ -67,7 +69,7 @@ export interface TimerState {
   id: "current";
   sessionType: SessionType;
   status: TimerStatus;
-  presetId: string;
+  presetId: PresetId | (string & {});
   configSnapshot: SessionConfigSnapshot | null;
   remainingMs: number;
   startedAt: number | null;

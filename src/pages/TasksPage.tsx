@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { confirmDialog, promptDialog } from "../components/feedback/dialogs";
 import TaskForm from "../components/tasks/TaskForm";
 import TaskHistory from "../components/tasks/TaskHistory";
 import TaskRow from "../components/tasks/TaskRow";
@@ -152,10 +153,11 @@ export default function TasksPage() {
             ))}
             <button
               className="min-h-11 px-3 underline"
-              onClick={() => {
-                const name = window.prompt("New category name");
-                if (name) void saveCategory(name);
-              }}
+              onClick={() =>
+                void promptDialog("New category", "Category name", "", (name) =>
+                  saveCategory(name)
+                )
+              }
             >
               Add category
             </button>
@@ -163,26 +165,26 @@ export default function TasksPage() {
               <>
                 <button
                   className="min-h-11 px-3 underline"
-                  onClick={() => {
-                    const name = window.prompt(
+                  onClick={() =>
+                    void promptDialog(
                       "Rename category",
-                      selected.name
-                    );
-                    if (name) void saveCategory(name, selected.id);
-                  }}
+                      "Category name",
+                      selected.name,
+                      (name) => saveCategory(name, selected.id)
+                    )
+                  }
                 >
                   Rename
                 </button>
                 <button
                   className="min-h-11 px-3 underline"
-                  onClick={() => {
-                    if (
-                      !window.confirm(
-                        `Delete "${selected.name}"? Its tasks become Uncategorized.`
-                      )
-                    ) {
-                      return;
-                    }
+                  onClick={async () => {
+                    const ok = await confirmDialog(
+                      `Delete "${selected.name}"?`,
+                      "Its tasks become Uncategorized.",
+                      "Delete"
+                    );
+                    if (!ok) return;
                     setFilter("all");
                     void deleteCategory(selected.id);
                   }}
