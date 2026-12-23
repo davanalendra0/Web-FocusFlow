@@ -11,10 +11,13 @@ export function useTimer() {
   const [now, setNow] = useState(Date.now);
 
   useEffect(() => {
-    const sub = liveQuery(async () => ({
-      t: (await db.timerState.get("current"))!,
-      s: (await db.appSettings.get("default"))!,
-    })).subscribe((value) => {
+    const sub = liveQuery(async () => {
+      const [t, s] = await Promise.all([
+        db.timerState.get("current"),
+        db.appSettings.get("default"),
+      ]);
+      return t && s ? { t, s } : undefined;
+    }).subscribe((value) => {
       setNow(Date.now());
       setData(value);
     });
@@ -40,10 +43,14 @@ export function useTimerRunner() {
     const check = async (justOpened: boolean) => {
       const done = await completeIfDue(justOpened);
       if (!done) return;
-      if (done.away) return setNotice("Your timer was updated while you were away.");
-      setNotice(done.finished === "Focus"
-        ? `Focus session complete. Time for a ${done.next.toLowerCase()}.`
-        : "Break complete. Time to focus.");
+      if (done.away) {
+        return setNotice("Your timer was updated while you were away.");
+      }
+      setNotice(
+        done.finished === "Focus"
+          ? `Focus session complete. Time for a ${done.next.toLowerCase()}.`
+          : "Break complete. Time to focus."
+      );
       if (done.sound) playChime();
       document.documentElement.dataset.flash = "";
       setTimeout(() => delete document.documentElement.dataset.flash, 1500);
@@ -63,8 +70,10 @@ export function useTimerRunner() {
     return () => clearTimeout(id);
   }, [notice]);
 
-  const title = timer?.t.status === "Running"
-    ? `${formatTime(timer.remaining)} ${timer.t.sessionType}` : "FocusFlow";
+  const title =
+    timer?.t.status === "Running"
+      ? `${formatTime(timer.remaining)} ${timer.t.sessionType}`
+      : "FocusFlow";
   useEffect(() => {
     document.title = title;
   }, [title]);

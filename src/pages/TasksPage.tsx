@@ -1,67 +1,73 @@
-import { liveQuery } from "dexie";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import TaskForm from "../components/tasks/TaskForm";
-import { db } from "../data/db";
-import type { Category, Task } from "../data/schema";
+import TaskRow from "../components/tasks/TaskRow";
+import type { Task } from "../data/schema";
 import {
   completeTask,
   deleteCategory,
   saveCategory,
 } from "../features/tasks/task.service";
+import { useTasks } from "../features/tasks/useTasks";
 
-const rank = { High: 0, Medium: 1, Low: 2 };
+const rank: Record<Task["priority"], number> = {
+  High: 0,
+  Medium: 1,
+  Low: 2,
+};
+
 const sorts: Record<string, (a: Task, b: Task) => number> = {
   created: (a, b) => b.createdAt - a.createdAt,
   due: (a, b) => (a.dueDate ?? Infinity) - (b.dueDate ?? Infinity) || 0,
   priority: (a, b) => rank[a.priority] - rank[b.priority],
 };
+
 const chip = (on: boolean) =>
   `min-h-11 rounded-full border px-4 ${
     on ? "border-focus bg-focus text-bg" : "border-border"
   }`;
 
+const input = "min-h-11 rounded-xl border border-border bg-surface px-3";
+
 export default function TasksPage() {
-  const [data, setData] = useState<{ tasks: Task[]; categories: Category[] }>();
+  const data = useTasks();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("created");
   const [editing, setEditing] = useState<Task | "new">();
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    const sub = liveQuery(async () => ({
-      tasks: await db.tasks.toArray(),
-      categories: await db.categories.orderBy("createdAt").toArray(),
-    })).subscribe(setData);
-    return () => sub.unsubscribe();
-  }, []);
-
   if (!data) return null;
+
   const { tasks, categories } = data;
   const selected = categories.find((c) => c.id === filter);
+  const query = search.trim().toLowerCase();
+
   const visible = tasks
     .filter((t) =>
-      `${t.title} ${t.description ?? ""}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase())
+      `${t.title} ${t.description ?? ""}`.toLowerCase().includes(query)
     )
-    .filter(
-      (t) =>
-        filter === "all" ||
-        (filter === "progress"
+    .filter((t) =>
+      filter === "all"
+        ? true
+        : filter === "progress"
           ? t.status === "In Progress"
           : filter === "high"
-          ? t.priority === "High"
-          : t.categoryId === filter)
+            ? t.priority === "High"
+            : t.categoryId === filter
     )
     .sort(sorts[sort]);
-  const chips = [
+
+  const chips: Array<[string, string]> = [
     ["all", "All"],
     ["progress", "In progress"],
-    ...categories.map((c) => [c.id, c.name]),
+    ...categories.map((c): [string, string] => [c.id, c.name]),
     ["high", "High priority"],
   ];
-  const input = "min-h-11 rounded-xl border border-border bg-surface px-3";
+
+  const notify = (text: string) => {
+    setMessage(text);
+    window.setTimeout(() => setMessage(""), 5000);
+  };
 
   return (
     <>
@@ -133,8 +139,9 @@ export default function TasksPage() {
                   !window.confirm(
                     `Delete "${selected.name}"? Its tasks become Uncategorized.`
                   )
-                )
+                ) {
                   return;
+                }
                 setFilter("all");
                 void deleteCategory(selected.id);
               }}
@@ -151,37 +158,16 @@ export default function TasksPage() {
 
       <ul className="space-y-2.5">
         {visible.map((t) => (
-          <li
+          <TaskRow
             key={t.id}
-            className="flex items-center gap-3 rounded-xl border border-border bg-surface p-2"
-          >
-            <button
-              aria-label="Complete task"
-              className="h-11 w-11 shrink-0 rounded-full border-2 border-muted"
-              onClick={async () => {
-                await completeTask(t.id);
-                setMessage("Task completed. It has been removed from your list.");
-                setTimeout(() => setMessage(""), 5000);
-              }}
-            />
-            <button
-              className="min-h-11 min-w-0 flex-1 text-left"
-              onClick={() => setEditing(t)}
-            >
-              <span className="block truncate font-bold">{t.title}</span>
-              <span className="block truncate text-[13px] text-muted">
-                {categories.find((c) => c.id === t.categoryId)?.name ??
-                  "Uncategorized"}
-                {t.dueDate &&
-                  `, due ${new Date(t.dueDate).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                  })}`}
-                {`, ${t.status === "Todo" ? "todo" : "in progress"}`}
-              </span>
-            </button>
-            <span className="pr-2 text-[13px]">{t.priority}</span>
-          </li>
+            task={t}
+            categories={categories}
+            onSelect={() => setEditing(t)}
+            onComplete={async () => {
+              await completeTask(t.id);
+              notify("Task completed. It has been removed from your list.");
+            }}
+          />
         ))}
       </ul>
 

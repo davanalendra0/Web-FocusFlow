@@ -1,12 +1,8 @@
-interface PlaceholderPageProps {
-  title: string;
-}
-
-export default function PlaceholderPage({ title }: PlaceholderPageProps) {
+export default function PlaceholderPage({ title }: { title: string }) {
   return (
-    <section className="py-6">
+    <>
       <h1 className="font-display text-[22px] font-extrabold">{title}</h1>
       <p className="mt-2 text-muted">This page is not built yet.</p>
-    </section>
+    </>
   );
 }

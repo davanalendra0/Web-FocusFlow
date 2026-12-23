@@ -7,7 +7,7 @@ export default function DatabaseGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     db.open().then(
       () => setStatus("ready"),
-      (error) => {
+      (error: unknown) => {
         console.error(error);
         setStatus("error");
       }
