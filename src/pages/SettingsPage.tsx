@@ -1,8 +1,10 @@
+import Backups from "../components/settings/Backups";
 import { PRESET_NAMES } from "../data/presets";
 import type { SessionConfigSnapshot } from "../data/schema";
 import { saveDuration, setToggle } from "../features/settings/settings.service";
 import { selectPreset } from "../features/timer/timer.service";
 import { useTimer } from "../features/timer/useTimer";
+import { useTabOwner } from "../lib/tabLock";
 
 const fields: Array<[keyof SessionConfigSnapshot, string, number]> = [
   ["focusDurationMinutes", "Focus (minutes)", 180],
@@ -19,6 +21,7 @@ const toggles = [
 
 export default function SettingsPage() {
   const timer = useTimer();
+  const owner = useTabOwner();
 
   if (!timer) return null;
 
@@ -42,7 +45,10 @@ export default function SettingsPage() {
       <div className="mt-4 grid items-start gap-5 sm:grid-cols-2">
         <section>
           <h2 className="font-bold">Timer</h2>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <fieldset
+            disabled={!owner}
+            className="mt-2 flex min-w-0 flex-wrap gap-2 disabled:opacity-60"
+          >
             {Object.entries(PRESET_NAMES).map(([id, name]) => (
               <button
                 key={id}
@@ -57,9 +63,12 @@ export default function SettingsPage() {
                 {name}
               </button>
             ))}
-          </div>
+          </fieldset>
           {fields.map(([key, label, max]) => (
-            <label key={`${t.presetId}-${key}`} className="mt-3 block">
+            <label
+              key={`${t.presetId}-${key}-${durations[key]}`}
+              className="mt-3 block"
+            >
               {label}
               <input
                 type="number"
@@ -112,6 +121,8 @@ export default function SettingsPage() {
             </div>
           ))}
         </section>
+
+        <Backups />
       </div>
     </>
   );

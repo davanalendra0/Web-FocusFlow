@@ -5,6 +5,7 @@ import type {
   SessionType,
   TimerState,
 } from "../../data/schema";
+import { isOwner, lockReady } from "../../lib/tabLock";
 import {
   configOf,
   idle,
@@ -15,14 +16,17 @@ import {
 } from "./timer.engine";
 
 /** Every change reads the latest state inside one transaction, so nothing is counted twice. */
-const mutate = (
+const mutate = async (
   change: (
     t: TimerState,
     s: AppSettings,
     now: number
   ) => Promise<TimerState | void>
-) =>
-  db.transaction(
+) => {
+  await lockReady;
+  if (!isOwner()) return;
+
+  await db.transaction(
     "rw",
     db.timerState,
     db.appSettings,
@@ -36,6 +40,7 @@ const mutate = (
       if (next) await db.timerState.put({ ...next, updatedAt: now });
     }
   );
+};
 
 const record = (
   t: TimerState,
@@ -102,6 +107,7 @@ export const completeIfDue = async (justOpened = false) => {
         sound: boolean;
       }
     | undefined;
+
   await mutate(async (t, s, now) => {
     const endAt = t.expectedEndAt ?? now;
     if (t.status !== "Running" || endAt > now) return;
@@ -118,6 +124,7 @@ export const completeIfDue = async (justOpened = false) => {
     };
     return auto && !away ? run(next, s, now) : next;
   });
+
   return result;
 };
 

@@ -2,9 +2,11 @@ import TimerBlock from "../components/timer/TimerBlock";
 import { PRESET_NAMES } from "../data/presets";
 import * as timerActions from "../features/timer/timer.service";
 import { useTimer } from "../features/timer/useTimer";
+import { useTabOwner } from "../lib/tabLock";
 
 export default function TimerPage() {
   const timer = useTimer();
+  const owner = useTabOwner();
 
   if (!timer) return null;
 
@@ -25,7 +27,10 @@ export default function TimerPage() {
     <>
       <h1 className="font-display text-[22px] font-extrabold">Timer</h1>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <fieldset
+        disabled={!owner}
+        className="mt-4 grid min-w-0 grid-cols-2 gap-3 disabled:opacity-60 sm:grid-cols-4"
+      >
         {Object.entries(PRESET_NAMES).map(([id, name]) => {
           const d = s.presetDurations[id];
           const selected = id === t.presetId;
@@ -48,7 +53,7 @@ export default function TimerPage() {
             </button>
           );
         })}
-      </div>
+      </fieldset>
 
       <div className="mt-5">
         <TimerBlock t={t} s={s} remaining={remaining} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import TaskForm from "../components/tasks/TaskForm";
-// import TaskHistory from "../components/tasks/TaskHistory";
+import TaskHistory from "../components/tasks/TaskHistory";
 import TaskRow from "../components/tasks/TaskRow";
 import type { Task } from "../data/schema";
 import {

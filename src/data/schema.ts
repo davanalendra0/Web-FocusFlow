@@ -16,6 +16,11 @@ export interface Task {
   updatedAt: number;
 }
 
+export interface CompletedTask extends Task {
+  categoryName: string | null;
+  completedAt: number;
+}
+
 export interface Category {
   id: string;
   name: string;

@@ -1,5 +1,6 @@
 import { db } from "../../data/db";
 import type { AppSettings, SessionConfigSnapshot } from "../../data/schema";
+import { isOwner } from "../../lib/tabLock";
 import { idle, totalSteps } from "../timer/timer.engine";
 
 type ToggleKey = "autoStartBreaks" | "autoStartFocus" | "soundEnabled";
@@ -33,7 +34,7 @@ export const saveDuration = (
 
     // An idle timer follows the new values; a running or paused one keeps its own.
     const timer = await db.timerState.get("current");
-    if (timer?.status === "Idle" && timer.presetId === presetId) {
+    if (isOwner() && timer?.status === "Idle" && timer.presetId === presetId) {
       const step = timer.cycleIndex < totalSteps(config) ? timer.cycleIndex : 0;
       await db.timerState.put(idle(timer, step, config));
     }

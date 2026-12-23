@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { PRESET_NAMES } from "../../data/presets";
-import type { AppSettings, TimerState } from "../../data/schema";
+import type { AppSettings, SessionType, TimerState } from "../../data/schema";
 import {
   configOf,
   formatTime,
@@ -10,24 +10,36 @@ import {
 } from "../../features/timer/timer.engine";
 import * as timerActions from "../../features/timer/timer.service";
 import { unlockAudio } from "../../lib/audio";
+import { useTabOwner } from "../../lib/tabLock";
 
-const fill = {
+const fill: Record<SessionType, string> = {
   Focus: "bg-focus",
   "Short Break": "bg-short-break",
   "Long Break": "bg-long-break",
 };
-const ink = {
+
+const ink: Record<SessionType, string> = {
   Focus: "text-focus",
   "Short Break": "text-short-break",
   "Long Break": "text-long-break",
 };
-const outline = {
+
+const outline: Record<SessionType, string> = {
   Focus: "border-focus",
   "Short Break": "border-short-break",
   "Long Break": "border-long-break",
 };
+
 const secondary =
   "min-h-11 rounded-full border-2 border-bg px-4 font-bold focus-visible:outline-bg";
+
+interface TimerBlockProps {
+  t: TimerState;
+  s: AppSettings;
+  remaining: number;
+  compact?: boolean;
+  children?: ReactNode;
+}
 
 export default function TimerBlock({
   t,
@@ -35,23 +47,17 @@ export default function TimerBlock({
   remaining,
   compact,
   children,
-}: {
-  t: TimerState;
-  s: AppSettings;
-  remaining: number;
-  compact?: boolean;
-  children?: ReactNode;
-}) {
+}: TimerBlockProps) {
+  const owner = useTabOwner();
   const config = configOf(t, s);
+  const steps = totalSteps(config);
   const isFocus = t.sessionType === "Focus";
   const round = `${Math.floor(t.cycleIndex / 2) + 1} of ${config.sessionsBeforeLongBreak}`;
-  const label = isFocus
-    ? `Focus ${round}`
-    : `${t.sessionType}, after focus ${round}`;
-  const nextType = typeAt((t.cycleIndex + 1) % totalSteps(config), config);
+  const label = isFocus ? `Focus ${round}` : `${t.sessionType}, after focus ${round}`;
+  const nextType = typeAt((t.cycleIndex + 1) % steps, config);
 
   return (
-    <div>
+    <fieldset disabled={!owner} className="min-w-0 disabled:opacity-60">
       <section
         className={`timer-block mx-auto max-w-[520px] rounded-3xl p-6 text-center text-bg ${fill[t.sessionType]}`}
       >
@@ -74,11 +80,9 @@ export default function TimerBlock({
             className={`min-h-11 rounded-full bg-bg px-6 font-bold focus-visible:outline-bg ${ink[t.sessionType]}`}
             onClick={() => {
               unlockAudio();
-              void (
-                t.status === "Running"
-                  ? timerActions.pause()
-                  : timerActions.start()
-              );
+              void (t.status === "Running"
+                ? timerActions.pause()
+                : timerActions.start());
             }}
           >
             {t.status === "Running"
@@ -105,7 +109,7 @@ export default function TimerBlock({
       </section>
 
       <ol className="mx-auto mt-4 flex max-w-[520px] gap-1" aria-label="Cycle">
-        {Array.from({ length: totalSteps(config) }, (_, i) => {
+        {Array.from({ length: steps }, (_, i) => {
           const type = typeAt(i, config);
           const state =
             i < t.cycleIndex
@@ -132,6 +136,6 @@ export default function TimerBlock({
       <p className="mt-3 text-center text-[13px] text-muted">
         Next: {nextType.toLowerCase()}, {minutesFor(nextType, config)} min
       </p>
-    </div>
+    </fieldset>
   );
 }

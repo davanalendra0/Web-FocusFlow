@@ -1,16 +1,10 @@
 import Dexie, { type Table } from "dexie";
 import { DEFAULT_DURATIONS } from "./presets";
-import type {
-  AppSettings,
-  AppStats,
-  Category,
-  FocusSession,
-  Task,
-  TimerState,
-} from "./schema";
+import type { AppSettings, AppStats, Category, CompletedTask, FocusSession, Task, TimerState } from "./schema";
 
 class FocusFlowDatabase extends Dexie {
   tasks!: Table<Task, string>;
+  completedTasks!: Table<CompletedTask, string>;
   categories!: Table<Category, string>;
   focusSessions!: Table<FocusSession, string>;
   appSettings!: Table<AppSettings, string>;
@@ -28,6 +22,9 @@ class FocusFlowDatabase extends Dexie {
       timerState: "id, status, expectedEndAt",
     });
 
+    // Version 2 adds task history. Existing data is kept.
+    this.version(2).stores({ completedTasks: "id, completedAt" });
+
     // Runs only once, when the database is first created.
     this.on("populate", () => {
       const now = Date.now();
@@ -40,11 +37,7 @@ class FocusFlowDatabase extends Dexie {
         soundEnabled: true,
         updatedAt: now,
       });
-      this.appStats.add({
-        id: "default",
-        completedTaskCount: 0,
-        updatedAt: now,
-      });
+      this.appStats.add({ id: "default", completedTaskCount: 0, updatedAt: now });
       this.timerState.add({
         id: "current",
         sessionType: "Focus",
