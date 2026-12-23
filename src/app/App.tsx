@@ -3,6 +3,7 @@ import AppLayout from "../components/layout/AppLayout";
 import PlaceholderPage from "../pages/PlaceholderPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import TimerPage from "../pages/TimerPage";
+import TasksPage from "../pages/TasksPage";
 import { useTimerRunner } from "../features/timer/useTimer";
 
 const pages = [
@@ -23,7 +24,7 @@ export default function App() {
     <Routes>
       <Route element={<AppLayout />}>
         {pages.map(({ path, title }) => (
-          <Route key={path} path={path} element={path === "/timer" ? <TimerPage /> : <PlaceholderPage title={title} />} />
+          <Route key={path} path={path} element={path === "/timer" ? <TimerPage /> : path === "/tasks" ? <TasksPage /> : <PlaceholderPage title={title} />} />
         ))}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
