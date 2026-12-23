@@ -71,5 +71,6 @@ export interface TimerState {
   focusSessionsCompletedInCycle: number;
   linkedTaskId: string | null;
   sessionId: string;
+  sessionStartedAt?: number | null;
   updatedAt: number;
 }
